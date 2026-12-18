@@ -1,0 +1,280 @@
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Declared mathlib dependency: v4.19.0
+Fresh project output directory, lean -t0 -DwarningAsError=true
+Checking input files by SHA-256.
+43f0dda92d5ad684941b39618181d402901914e487c2a12246e1d860213f9caf StableCompression/Basic.lean
+1333d304d05885ebaa62add0d87aa0e997532e0021ab895958dc855d310833e9 StableCompression/Order.lean
+0ae73d8f21adecbcdd6ae30496fec0b97ac2eb3bf86e390208ed8e4f37c0fc4d StableCompression/Counting.lean
+91d04d4257b5678982586a0ed435c27dbab8fc78b2104321ab5956172833df4e StableCompression/Rows.lean
+535cfddeab34f29ebe348923ac055cc7a29088d1bf7d446103f59090a427324c StableCompression/Shift.lean
+00825e21902165364d329df5fc6406511b19833b2ee0b3ded661965ecc872df2 StableCompression/Translate.lean
+664656e7b41c39ee217f11db3ffdf51e901275237b4c792a8ad38276e6f53ee9 StableCompression/Lower.lean
+a2f2294f315036f0629ab368f9de09ce9e08b070d08b1ab524a0ecb03297aed1 StableCompression/Dimension.lean
+626d6b725e46cf35733b29f6cecb8f00280c52b6eb30becd83d363c0a3c10164 StableCompression/Bounds.lean
+d30badf01b8863855ca7429cd6fd4737843dd949452df9bade4cf2cb20f4fe54 StableCompression/Schemes.lean
+54590730c67cc21f0547217d806e25f36dc747695f2472834b554e6011c85a93 StableCompression/Table.lean
+b2e6f026fbe4eeaba861df0103f6f706d57a8fe183f32a5839eb08124f62a191 StableCompression/Marks.lean
+04c51ace46c8c53002803bfcfbe0d578f8d14def75cca0c412e8e4457cdfc75e StableCompression/Packet.lean
+482bf7542cc19adef4feeac8f119f2cde3dffb69a5f81cbd7b4d1fa127473984 StableCompression/Pure.lean
+36a6efc649f7808868a35ef2dd17ece39f41669863c0728e090d8f6fbe98560a StableCompression/Teaching.lean
+25c56225f88e93621cfcaddeea987619e7050c9659b8d175901d12eafe826a4d StableCompression/Proper.lean
+4ae5471b69b21c30ca0822d4aa814f5fbb9a662781a0e5b0ec7176cad1d64c6d StableCompression/Main.lean
+314d13db53e0f5eb25a7eb4f34c84b7401459ce3adf22df7d6d97a9d2320d9f0 StableCompression.lean
+20ba9d6bf08e387e38742d31e3b58625f508ff11bf0c1b7c359ea98f374867e4 Paper.lean
+a7c285614f3fb620637607b0c474b953bfedea36545f0e54cfc49273417feeb8 Alignment.lean
+9431a404eb9631685dd76e1a07a4a8867fa80f08b45d922d4760d60cfb8ab98b Audit.lean
+PASS StableCompression/Basic.lean
+PASS StableCompression/Order.lean
+PASS StableCompression/Counting.lean
+PASS StableCompression/Rows.lean
+PASS StableCompression/Shift.lean
+PASS StableCompression/Translate.lean
+PASS StableCompression/Lower.lean
+PASS StableCompression/Dimension.lean
+PASS StableCompression/Bounds.lean
+PASS StableCompression/Schemes.lean
+PASS StableCompression/Table.lean
+PASS StableCompression/Marks.lean
+PASS StableCompression/Packet.lean
+PASS StableCompression/Pure.lean
+PASS StableCompression/Teaching.lean
+PASS StableCompression/Proper.lean
+PASS StableCompression/Main.lean
+PASS StableCompression.lean
+PASS Paper.lean
+PASS Alignment.lean
+@Stable.grid_lower : ∀ {M k : ℕ},
+  2 * k * k + k < M → ∃ N₀, ∀ N ≥ N₀, ∀ (g : Stable.Rule (Stable.Grid M N)), ¬Stable.Good k g
+@Stable.grid_no_scheme : ∀ {M k : ℕ}, 2 * k * k + k < M → ∃ N₀, ∀ N ≥ N₀, ∀ (msg : Type), ¬Stable.Scheme M N k msg
+@Stable.shatters_iff : ∀ {d M N : ℕ}, d ≤ N → (Stable.Shatters M N d ↔ Stable.middle d ≤ M)
+Stable.separation : ∀ (d : ℕ),
+  1 ≤ d →
+    ∃ N₀,
+      ∀ N ≥ N₀,
+        Stable.VCExact (Stable.middle d) N d ∧
+          Stable.StableBound d N ∧
+            (∀ (k : ℕ) (msg : Type),
+                Stable.Scheme (Stable.middle d) N k msg →
+                  Stable.middle d ≤ 2 * k * k + k ∧ Stable.middle d ≤ 3 * k ^ 2 ∧ 4 ^ d ≤ 144 * d * k ^ 4) ∧
+              Stable.Pure (Stable.middle d) N (80 * (d + 1)) ∧
+                (∀ (k : ℕ), Stable.Pure (Stable.middle d) N k → d ≤ k) ∧
+                  (∀ (b : ℕ), Stable.middle d ≤ 2 ^ b → Stable.OneWithBits (Stable.middle d) N b) ∧
+                    Stable.Recursive (Stable.middle d) N 1 ∧
+                      Stable.Nonclashing (Stable.middle d) N 1 ∧
+                        ¬Stable.Recursive (Stable.middle d) N 0 ∧
+                          ¬Stable.Nonclashing (Stable.middle d) N 0 ∧
+                            Stable.ProperStable (Stable.middle d) N (2 * Stable.middle d - 1) ∧
+                              ∀ (k : ℕ), Stable.ProperStable (Stable.middle d) N k → Stable.middle d ≤ 2 * k + 1
+'Stable.grid_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.grid_no_scheme' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.scheme_good' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.good_scheme' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.sep_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.shatters_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.exact_dimension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.stable_exponential' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.one_with_bits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.pure_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.pure_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.teaching_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.Proper.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.Proper.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Stable.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paper.Scheme : ℕ → ℕ → ℕ → Type → Prop
+@Paper.realizable_iff : ∀ {M N : ℕ} (S : Paper.Data M N), Paper.Realizable S ↔ Stable.Sep S
+@Paper.supports_iff : ∀ {M N k : ℕ}, (∃ g, Paper.StableRule k g) ↔ Paper.Scheme M N k Unit
+@Paper.messages_iff : ∀ {M N k : ℕ} (A : Type) [inst : Nonempty A], Paper.Scheme M N k A ↔ ∃ g, Paper.StableRule k g
+@Paper.grid : ∀ {M k : ℕ},
+  2 * k * k + k < M →
+    ∃ N₀, ∀ N ≥ N₀, (∀ (g : Paper.Rule M N), ¬Paper.StableRule k g) ∧ ∀ (A : Type), ¬Paper.Scheme M N k A
+@Paper.shattering : ∀ {M N s : ℕ}, s ≤ N → (Paper.Shatters M N s ↔ s.choose (s / 2) ≤ M)
+@Paper.labeled : ∀ {M b : ℕ}, 0 < M → M ≤ 2 ^ b → ∀ (N : ℕ), Paper.OneWithBits M N b
+@Paper.unlabeled : ∀ {M N d : ℕ},
+  Paper.VC M N d → 0 < M → M ≤ 2 ^ d → Paper.Pure M N (80 * (d + 1)) ∧ ∀ (k : ℕ), Paper.Pure M N k → d ≤ k
+@Paper.teaching : ∀ {M N : ℕ},
+  0 < M → 0 < N → Paper.Recursive M N 1 ∧ Paper.Nonclashing M N 1 ∧ ¬Paper.Recursive M N 0 ∧ ¬Paper.Nonclashing M N 0
+@Paper.proper : ∀ {M N : ℕ},
+  0 < M → 2 ≤ N → Paper.ProperStable M N (2 * M - 1) ∧ ∀ (k : ℕ), Paper.ProperStable M N k → M ≤ 2 * k + 1
+Paper.separation : ∀ (d : ℕ),
+  1 ≤ d →
+    let M := d.choose (d / 2);
+    ∃ N₀,
+      ∀ N ≥ N₀,
+        Paper.VC M N d ∧
+          (∀ (k : ℕ) (g : Paper.Rule M N), Paper.StableRule k g → Paper.Bounds M d k) ∧
+            (∀ (k : ℕ) (A : Type), Paper.Scheme M N k A → Paper.Bounds M d k) ∧
+              Paper.Pure M N (80 * (d + 1)) ∧
+                (∀ (k : ℕ), Paper.Pure M N k → d ≤ k) ∧
+                  (∀ (b : ℕ), M ≤ 2 ^ b → Paper.OneWithBits M N b) ∧
+                    Paper.Recursive M N 1 ∧
+                      Paper.Nonclashing M N 1 ∧
+                        ¬Paper.Recursive M N 0 ∧
+                          ¬Paper.Nonclashing M N 0 ∧
+                            Paper.ProperStable M N (2 * M - 1) ∧ ∀ (k : ℕ), Paper.ProperStable M N k → M ≤ 2 * k + 1
+'Paper.realizable_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.supports_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.messages_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.shattering' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.labeled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.unlabeled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.teaching' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.proper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Paper.separation' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Stable.shatter_injective : ∀ {M N d : ℕ} {x : Fin d → Stable.Grid M N},
+  (∀ (S : Stable.Sub d), ∃ j, ∃ t ≤ N, ∀ (p : Fin d), Stable.threshold j t (x p) ↔ p ∈ S) → Function.Injective x
+@Stable.nat_rule : ∀ {M k : ℕ}, (∀ (n : ℕ), ∃ N ≥ n + 1, ∃ g, Stable.Good k g) → ∃ g, Stable.Good k g
+@Stable.canon_good : ∀ {M k : ℕ} {g : Stable.Rule (Stable.Point M ℕ)}, Stable.Good k g → Stable.Good k (Stable.canon g)
+@Stable.canon_canonical : ∀ {M : ℕ} (g : Stable.Rule (Stable.Point M ℕ)), Stable.Canonical (Stable.canon g)
+@Stable.overlap : ∀ {M k : ℕ},
+  2 * k * k + k < M →
+    ∀ (L : ℤ) {g : Stable.Rule (Stable.Loc M)},
+      Stable.Good k g →
+        ∃ i,
+          ∃ R ⊆ Stable.rows k L i,
+            R.card ≤ k ∧
+              (∀ (A : Finset (Stable.Row M)),
+                  R ⊆ A → A ⊆ Stable.rows k L i → g (Stable.data L A) = g (Stable.data L R)) ∧
+                ∀ (r : Stable.Row M), Stable.Admissible L k r.1 → (g (Stable.data L R) (Stable.loc L r) ↔ r.2 = true)
+@Stable.empty_band : ∀ {M k : ℕ} {α : Type} (R : Finset α),
+  R.card ≤ k →
+    ∀ (a : α → Stable.Loc M),
+      ∃ t, 1 ≤ t ∧ t ≤ ↑(Stable.span M k) ∧ ∀ r ∈ R, ∀ (j : Fin M), a r j < t ∨ t + 3 * ↑(Stable.width M k) < a r j
+@Stable.flexible : ∀ {M k : ℕ} {α : Type} (R : Finset α),
+  R.card ≤ k → ∀ (mask : α → Finset (Fin M)), ∃ B, B.card ≤ k ∧ ∀ j ∉ B, Stable.Move R mask (Stable.width M k) j
+@Stable.Fixed.translate : ∀ {M k : ℕ} {L H t : ℤ} {R : Finset (Stable.Row M)} {i : Fin M} {v : Stable.Loc M}
+  {g : Stable.Rule (Stable.Loc M)},
+  Stable.Fixed g k L i R →
+    Stable.Canonical g →
+      Stable.Band L H t R →
+        Stable.Motion H t R v →
+          ∀ (j : Fin M) {z : Stable.Loc M},
+            (∀ (l : Fin M), Stable.Safe L H (Stable.cut t j l) (v l) (z l)) →
+              (g (Stable.data L R) (Stable.transform L t j v z) ↔ g (Stable.data L R) z)
+@Stable.Fixed.step : ∀ {M k : ℕ} {L H t : ℤ} {R : Finset (Stable.Row M)} {i j : Fin M} {v : Stable.Loc M}
+  {g : Stable.Rule (Stable.Loc M)},
+  Stable.Fixed g k L i R →
+    Stable.Canonical g →
+      Stable.Band L H t R →
+        Stable.Motion H t R v →
+          0 < v j →
+            ∀ (x : Stable.Loc M),
+              (∀ (l : Fin M), l ≠ j → Stable.Pinned L t (x l)) →
+                ∀ (b : Bool) {p : ℤ},
+                  t ≤ p →
+                    p ≤ L →
+                      (g (Stable.data L R) (Function.update x j (Stable.entry L b (p + v j))) ↔
+                        g (Stable.data L R) (Function.update x j (Stable.entry L b p)))
+@Stable.Fixed.flip : ∀ {M k : ℕ} {L H t : ℤ} {R : Finset (Stable.Row M)} {i j : Fin M} {v : Stable.Loc M}
+  {g : Stable.Rule (Stable.Loc M)},
+  Stable.Fixed g k L i R →
+    Stable.Canonical g →
+      Stable.Band L H t R →
+        Stable.Motion H t R v →
+          0 < v j →
+            ∀ (x : Stable.Loc M),
+              (∀ (l : Fin M), l ≠ j → Stable.Pinned L t (x l)) →
+                (g (Stable.data L R) (Function.update x j (Stable.entry L false t)) ↔
+                  g (Stable.data L R) (Function.update x j (Stable.entry L true t)))
+@Stable.final_eq : ∀ {M k : ℕ} {L H t : ℤ} {R : Finset (Stable.Row M)} {i : Fin M} {g : Stable.Rule (Stable.Loc M)},
+  Stable.Fixed g k L i R →
+    Stable.Canonical g →
+      Stable.Band L H t R →
+        ∀ {B : Finset (Fin M)},
+          (∀ j ∉ B, ∃ v, Stable.Motion H t R v ∧ 0 < v j) →
+            (g (Stable.data L R) (Stable.loc L (Stable.finalLevels B t, false)) ↔
+              g (Stable.data L R) (Stable.loc L (Stable.finalLevels B t, true)))
+@Stable.integer_lower : ∀ {M k : ℕ} {g : Stable.Rule (Stable.Loc M)},
+  2 * k * k + k < M → Stable.Good k g → Stable.Canonical g → False
+@Stable.grid_uniform : ∀ {M : ℕ},
+  1 ≤ M → ∃ N₀, ∀ N ≥ N₀, ∀ (k : ℕ) (g : Stable.Rule (Stable.Grid M N)), Stable.Good k g → M ≤ 2 * k * k + k
+@Stable.middle_est : ∀ {d : ℕ}, 1 ≤ d → 4 ^ d ≤ 16 * d * Stable.middle d ^ 2
+@Stable.Coding.coordinate_table : ∀ {M d : ℕ},
+  0 < M →
+    M ≤ 2 ^ d →
+      ∃ f,
+        ∀ (a : Stable.Coding.Pairs (Stable.Coding.slots d) M),
+          Function.Injective (Stable.Coding.keys a) → ∀ (j : Fin M), ∃ w, f (Stable.Coding.keys a w) = j
+@Stable.feature_bound : ∀ {d M N : ℕ}, Stable.Shatters M N d → Stable.middle d ≤ M
+@Stable.change_query : ∀ {M : ℕ} {g : Stable.Rule (Stable.Loc M)},
+  Stable.Canonical g →
+    ∀ (S : Stable.Sample (Stable.Loc M)) (x : Stable.Loc M) (j : Fin M) (a b : ℤ),
+      (∀ y ∈ Finset.image Prod.fst S, y j < a ∧ y j < b ∨ a < y j ∧ b < y j) →
+        (g S (Function.update x j a) ↔ g S (Function.update x j b))
+@Stable.slide_lt : ∀ {L H c w x y : ℤ},
+  0 < H →
+    c + H < L →
+      -H ≤ w ∧ w ≤ H →
+        Stable.Safe L H c w x → Stable.Safe L H c w y → 0 < c → (x < y ↔ Stable.slide L c w x < Stable.slide L c w y)
+@Stable.Coding.window : ∀ {X : Type} [inst : LinearOrder X] {n : ℕ} {Z : Finset X} (a : X),
+  2 * n + 1 < Z.card →
+    ∃ b δ y start,
+      δ ≤ 1 ∧
+        (δ = 0 → b = a) ∧
+          (δ = 1 → b ∈ Z) ∧
+            Stable.Coding.Increasing n y ∧
+              ∀ i < n, y i ∈ Z ∧ b < y i ∧ (δ = 1 → y i < a) ∧ Stable.Coding.rk Z (y i) = start + i + 1
+@Stable.Coding.packet : ∀ {X : Type} [inst : LinearOrder X] {r q : ℕ} {Z : Finset X} {a b : X} {δ : ℕ} {y : ℕ → X},
+  δ ≤ 1 →
+    (δ = 0 → b = a) →
+      (δ = 1 → b ∈ Z) →
+        Stable.Coding.Increasing (3 * r + 2 * q) y →
+          (∀ i < 3 * r + 2 * q, y i ∈ Z ∧ b < y i ∧ (δ = 1 → y i < a)) →
+            ∀ (W : Finset (Fin r)) (w : Fin q → Bool),
+              0 < r →
+                ∃ V ⊆ insert a Z,
+                  V.card ≤ 2 + 2 * r + q ∧
+                    (Stable.Coding.Frame r V a fun i => Stable.Coding.endpoint r y i (w i)) ∧
+                      ∀ (i : Fin r),
+                        Stable.Coding.center y i ∈ V ∧ (Stable.Coding.parity V (Stable.Coding.center y i) ↔ i ∈ W)
+@Stable.Coding.read_frame : ∀ {M N d : ℕ} [inst : LinearOrder (Stable.Grid M N)] {V : Finset (Stable.Grid M N)}
+  {a : Stable.Grid M N} {p : Fin (Stable.Coding.slots d) → Stable.Grid M N}
+  (f : Stable.Coding.Key (Stable.Coding.slots d) M → Fin M),
+  ¬Stable.Coding.alternating V →
+    Stable.Coding.Frame (d + 1) V a p →
+      Stable.Coding.decoder d f V = Stable.atNeg (f fun i => Stable.Coding.row a (p i)) a
+@Stable.works_pull : ∀ {X Y : Type} [inst : DecidableEq Y] {S : Stable.Sample X} (f : X → Y) {k : ℕ}
+  {g : Stable.Rule Y}, Stable.Works k g (Stable.send f S) → Stable.Works k (Stable.pull f g) S
+@Stable.works_limit : ∀ {X Ω : Type} {k : ℕ} (u : Ultrafilter Ω) (g : Ω → Stable.Rule X) (S : Stable.Sample X),
+  (∀ᶠ (w : Ω) in ↑u, Stable.Works k (g w) S) → Stable.Works k (Stable.limitRule u g) S
+@Stable.Indisc.invariant : ∀ {A : Type} [inst : LinearOrder A] {B : Type} (T : Finset B) (u v : B → A),
+  (∀ a ∈ T, ∀ b ∈ T, u a < u b ↔ v a < v b) →
+    ∀ (P Q : (A → ℕ) → Prop),
+      (∀ (f g : A → ℕ), (∀ a ∈ T, f (u a) = g (v a)) → (P f ↔ Q g)) →
+        ((∀ᶠ (f : A → ℕ) in ↑(Stable.Indisc.law A), P f) ↔ ∀ᶠ (f : A → ℕ) in ↑(Stable.Indisc.law A), Q f)
+Stable.proper_one : ∀ (M N : ℕ), Stable.ProperOne M N
+@Stable.middle_lt : ∀ {d s : ℕ}, 1 ≤ d → d < s → Stable.middle d < Stable.middle s
+@Stable.Fixed.middle : ∀ {M k : ℕ} {L : ℤ} {R : Finset (Stable.Row M)} {i : Fin M} {g : Stable.Rule (Stable.Loc M)},
+  Stable.Fixed g k L i R →
+    Stable.Canonical g →
+      ∀ (x : Stable.Loc M) (j : Fin M) {p : ℤ},
+        L < p →
+          p < 2 * L →
+            (g (Stable.data L R) (Function.update x j (Stable.entry L false p)) ↔
+              g (Stable.data L R) (Function.update x j (Stable.entry L true p)))
+@Alignment.cross : ∀ {Y : Type} {g : Stable.Rule Y} {S T K J : Stable.Sample Y},
+  K ⊆ S → J ⊆ T → Stable.Supports g S K → Stable.Supports g T J → K ⊆ T → J ⊆ S → g S = g (K ∪ J) ∧ g (K ∪ J) = g T
+@Alignment.proper_iff : ∀ {M N k : ℕ} (A : Type) [inst : Nonempty A],
+  Alignment.ProperScheme M N k A ↔ Paper.ProperStable M N k
+@Alignment.few_immovable : ∀ {M k : ℕ} {Y : Type} (R : Finset Y),
+  R.card ≤ k → ∀ (J : Y → Finset (Fin M)), {j | ¬Stable.Move R J (Stable.width M k) j}.card ≤ k
+@Alignment.rows_alone : ∀ {M k : ℕ},
+  k < M → ∀ (L : ℤ), ∃ g, ∀ S ⊆ Stable.data L (Stable.allRows M k L), Stable.Works 0 g S
+Alignment.middle_step : ∀ (d : ℕ), Stable.middle (d + 1) ≤ 2 * Stable.middle d
+Alignment.middle_next : ∀ (d : ℕ), Stable.middle (d + 1) ≤ 2 ^ d
+@Alignment.between : ∀ {M N d : ℕ},
+  1 ≤ d →
+    Stable.middle d ≤ M →
+      M < Stable.middle (d + 1) →
+        d ≤ N → Paper.VC M N d ∧ Paper.Pure M N (80 * (d + 1)) ∧ ∀ (k : ℕ), Paper.Pure M N k → d ≤ k
+@Alignment.middle_size : ∀ {d : ℕ}, 1 ≤ d → 4 ^ d ≤ 16 * d * Stable.middle d ^ 2 ∧ d * Stable.middle d ^ 2 ≤ 4 ^ d
+'Alignment.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.proper_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.few_immovable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.rows_alone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.middle_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.middle_next' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.between' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Alignment.middle_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS Audit.lean
+PASS all 20 project modules and 33 axiom audits.
