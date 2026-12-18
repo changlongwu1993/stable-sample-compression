@@ -1,5 +1,3 @@
-import Mathlib.Order.Filter.Ultrafilter.Basic
-import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Data.Prod.Lex
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Fintype.Pi
@@ -18,7 +16,7 @@ import Mathlib.Tactic.Choose
 A sample is a finite set of (location, label) pairs. We allow every total
 binary prediction function. A support bounds the number of retained examples.
 No bound on messages or restriction to proper predictions enters the lower bound. -/
-open Finset Filter
+open Finset
 open scoped Classical
 noncomputable section
 namespace Stable
@@ -75,27 +73,6 @@ lemma works_pull {X Y : Type} [DecidableEq Y] {S : Sample X} (f : X → Y) {k : 
   funext z
   exact congrFun (hs (send f U) (Subset.trans hinc (send_mono f h₁)) (send_mono f h₂)) (f z)
 
-def limitRule {X Ω : Type} (u : Ultrafilter Ω) (g : Ω → Rule X) : Rule X :=
-  fun S z => ∀ᶠ w in u, g w S z
-
-lemma works_limit {X Ω : Type} {k : ℕ} (u : Ultrafilter Ω) (g : Ω → Rule X)
-    (S : Sample X) (h : ∀ᶠ w in u, Works k (g w) S) :
-    Works k (limitRule u g) S := by
-  constructor
-  · intro a ha
-    exact (eventually_congr (h.mono fun _ hw => hw.1 a ha)).trans eventually_const
-  · have hev : ∀ᶠ w in u, ∃ K ∈ (↑S.powerset : Set (Sample X)),
-        K.card ≤ k ∧ Supports (g w) S K := by
-      filter_upwards [h] with w hw
-      obtain ⟨K,hk,hs⟩ := hw.2
-      exact ⟨K,mem_powerset.mpr hk,hs⟩
-    obtain ⟨K,hk,hK⟩ := (Ultrafilter.eventually_exists_mem_iff S.powerset.finite_toSet).mp hev
-    refine ⟨K, mem_powerset.mp hk, hK.exists.choose_spec.1, ?_⟩
-    intro U h₁ h₂
-    funext z
-    exact propext (eventually_congr (hK.mono fun _ hw =>
-      Iff.of_eq (congrFun (hw.2 U h₁ h₂) z)))
-
 /-- Send a sample across any map preserving the strict comparisons it needs. -/
 lemma sep_send {M : ℕ} {D E : Type} [LinearOrder D] [LinearOrder E] [DecidableEq E]
     {S : Sample (Point M D)} (hs : Sep S) (f : Point M D → Point M E)
@@ -108,29 +85,4 @@ lemma sep_send {M : ℕ} {D E : Type} [LinearOrder D] [LinearOrder E] [Decidable
   obtain ⟨y,hy,rfl⟩ := mem_image.mp hb
   exact hf x hx y hy j (hj x hx y hy hn hp)
 
-lemma nat_rule_of {M k : ℕ} (N : ℕ → ℕ) (hn : ∀ n, N n ≥ n+1)
-    (g : ∀ n, Rule (Grid M (N n))) (hg : ∀ n, Good k (g n)) :
-    ∃ g : Rule (Point M ℕ), Good k g := by
-  let f (n : ℕ) (x : Point M ℕ) (j : Fin M) : Fin (N n) :=
-    ⟨min (x j) n, by have := hn n; omega⟩
-  let u := hyperfilter ℕ
-  refine ⟨limitRule u (fun n => pull (f n) (g n)), ?_⟩
-  intro S hs
-  refine works_limit u (fun n => pull (f n) (g n)) S ?_
-  have bounds : ∀ᶠ n in u, ∀ a ∈ S, ∀ j, a.1 j ≤ n :=
-    (eventually_all_finset S).mpr fun a _ => eventually_all.mpr fun j =>
-      (eventually_ge_atTop (a.1 j)).filter_mono Nat.hyperfilter_le_atTop
-  filter_upwards [bounds] with n hbound
-  refine works_pull (f n) (hg n _ (sep_send hs (f n) ?_))
-  intro a ha b hb j hlt
-  change min (a.1 j) n < min (b.1 j) n
-  rwa [min_eq_left (hbound a ha j), min_eq_left (hbound b hb j)]
-
-/-- Compactness from arbitrarily large finite grids. -/
-theorem nat_rule {M k : ℕ}
-    (h : ∀ n : ℕ, ∃ N ≥ n+1, ∃ g : Rule (Grid M N), Good k g) :
-    ∃ g : Rule (Point M ℕ), Good k g := by
-  choose N hn g hg using h
-  exact nat_rule_of N hn g hg
 end Stable
-

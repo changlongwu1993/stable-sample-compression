@@ -86,14 +86,15 @@ lemma low_degree {d : ℕ} (hM : 0 < M) (E : Fin M → Finset (Fin M))
 
 /-- The support, lifted to rows, forces a prediction on every admissible
 row, including those omitted by the original separating coordinate. -/
-theorem overlap (hM : 2*k*k+k < M) (L : ℤ) {g : Rule (Loc M)} (hg : Good k g) :
+theorem overlap (hM : 2*k*k+k < M) (L : ℤ) {g : Rule (Loc M)}
+    (hg : ∀ i, Works k g (data L (rows k L i))) :
     ∃ i : Fin M, ∃ R : Finset (Row M), R ⊆ rows k L i ∧ R.card ≤ k ∧
       (∀ A, R ⊆ A → A ⊆ rows k L i → g (data L A) = g (data L R)) ∧
       (∀ r : Row M, Admissible L k r.1 → (g (data L R) (loc L r) ↔ r.2 = true)) := by
   have hs (i : Fin M) :
       ∃ R ⊆ rows k L i, R.card ≤ k ∧
         ∀ A, R ⊆ A → A ⊆ rows k L i → g (data L A) = g (data L (rows k L i)) := by
-    obtain ⟨_,K,hK,hc,hstab⟩ := hg _ (sep_rows k L i)
+    obtain ⟨_,K,hK,hc,hstab⟩ := hg i
     obtain ⟨R,hr,hl,hsub⟩ := small_lift (f := lab L) hK
     exact ⟨R,hr,hl.trans hc,fun A ha hb =>
       hstab _ (Subset.trans hsub (image_mono _ ha)) (image_mono _ hb)⟩
@@ -126,7 +127,7 @@ theorem overlap (hM : 2*k*k+k < M) (L : ℤ) {g : Rule (Loc M)} (hg : Good k g) 
   have eqj := hstab j (R i ∪ R j) subset_union_right
     (union_subset (cross i j hj.1.1) (hR j))
   rw [base,← eqi,eqj]
-  exact (hg _ (sep_rows k L j)).1 (lab L r)
+  exact (hg j).1 (lab L r)
     (mem_image_of_mem _ (mem_rows.mpr ⟨hr,hj.2⟩))
 
 end Stable

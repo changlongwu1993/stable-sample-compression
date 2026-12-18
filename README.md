@@ -1,21 +1,39 @@
-# Lean supplement for An Exponential Separation Between Stable and Unrestricted Sample Compression
+# An Exponential Separation Between Stable and Unrestricted Sample Compression
 
-## Reading the statements
+Changlong Wu · University of Arizona
 
-Start with `Paper.lean`. It defines the grid, data, threshold class, stability, unrestricted compression, shattering and teaching. It then proves the correspondence with the predicates used in the proofs. The paper uses zero-based indices for coordinates and slots, just as in `Fin`. The rank of a point in a sorted set starts at one. A predictor is a predicate on grid points. Fitting means equivalence with the Boolean label being true.
+[Read the paper](paper/stable_compression.pdf) · [Main statements](Paper.lean) · [Verification log](Verification.txt)
 
-* **Theorem 1** is `Paper.separation`. A single cutoff works simultaneously for all larger side lengths, all support sizes, all prediction rules and all message types. The conclusion `Paper.Bounds` consists of three exact natural-number inequalities.
-* **Theorem 2** is `Paper.grid`. Its only hypothesis is `2*k*k+k < M`. It covers zero and one as well.
-* **Stability** is equality of the reconstructed functions on the full grid. `Paper.messages_iff` proves the support characterization for every nonempty message type. The impossibility statements quantify even over the empty type, which admits no encoder.
-* **Companion results** appear in `Paper.shattering`, `Paper.labeled`, `Paper.unlabeled`, `Paper.teaching` and `Paper.proper`.
+A stable compression scheme must reconstruct the same predictor on the entire domain after any subset of the discarded examples is deleted. The retained examples and the auxiliary message may change.
 
-The companion file `Alignment.lean` checks cross-containment, the proper encoder and decoder formulation, the number of immovable coordinates, the scope of the row example, the central binomial estimates and the result between consecutive central binomial coefficients. In particular, `Alignment.rows_alone` permits the same predictor on all subsets of the constructed rows. The lower bound requires the reduction to an order-invariant rule.
+For every integer $d \ge 1$, the paper gives a finite binary class of VC dimension $d$ with the following properties.
 
-The core proofs lie in the namespace `Stable`. No executable bound on the grid side length is extracted. The fourth-root rate is an elementary consequence of the proved inequality `4^d ≤ 144*d*k^4`. The scope of the code is the mathematical results on the grid. It does not include the introductory statistical motivation or comparisons to external literature.
+- Every stable scheme needs $\Omega(2^{d/2}/d^{1/4})$ retained examples, even with unrestricted side information and improper reconstruction.
+- A scheme without the stability requirement can use at most $80(d+1)$ unlabeled sample points with no side information.
+- The recursive and non-clashing teaching dimensions are both one.
 
-## Reproducing the check
+This answers the question about quadratic stable compression. The classical linear sample compression conjecture remains open.
 
-The project uses Lean 4.19.0 with mathlib v4.19.0, Git and Python 3.9 or newer. With elan installed, run the following in the directory containing this file.
+## Start with the statements
+
+[Paper.lean](Paper.lean) defines the grid, threshold cuts, labeled samples, stability, shattering, teaching and the two unrestricted compression models. The statements use predictors valued in `Prop`. A predictor fits a sample when its truth value at each sampled location agrees with the Boolean label.
+
+| Paper | Lean declaration |
+| --- | --- |
+| Theorem 1, exponential separation with one cutoff for every support size and message alphabet | `Paper.separation_at` |
+| Theorem 2, grid lower bound for $M > 2k^2+k$ | `Paper.grid_at` |
+| Existential versions of the main theorems | `Paper.separation`, `Paper.grid` |
+| Stability and supports for nonempty message alphabets | `Paper.messages_iff` |
+| Finite order reduction on any finite linearly ordered set | `Paper.order_reduction` |
+| Ramsey parameters and the recursive sufficient cutoff | `Paper.gridCutoff_formula`, `Paper.gridCutoff_le_explicitSide`, `Paper.grid_explicit` |
+| Shattering, teaching and proper stability | `Paper.shattering`, `Paper.teaching`, `Paper.proper` |
+| Unrestricted labeled and pure unlabeled schemes | `Paper.labeled`, `Paper.unlabeled` |
+
+The separation theorem states three exact inequalities in `Paper.Bounds`. The exponential rate follows by taking fourth roots in $4^d \le 144 \, d \, k^4$. The estimates concern the worst case over realizable finite samples, including the empty sample.
+
+## Reproduce the Lean check
+
+The project pins Lean 4.19.0 and mathlib v4.19.0. Install [elan](https://github.com/leanprover/elan), Git and Python 3.9 or newer. In the repository root, run
 
 ```sh
 lake update
@@ -23,32 +41,31 @@ lake exe cache get
 lake env python3 verify.py
 ```
 
-The first two commands require access to the dependencies. The Python standard library suffices for the checker. The final line of a successful run is
+The first two commands fetch the dependencies and compiled mathlib cache. The checker uses the Python standard library. It builds the 20 modules under [StableCompression/](StableCompression/), the umbrella module, `Paper.lean` and `Alignment.lean` into a fresh temporary directory with warnings treated as errors. It then runs [Audit.lean](Audit.lean) and checks the axiom dependencies of 94 distinct declarations. The expected final line is
 
 ```text
-PASS all 20 project modules and 33 axiom audits.
+PASS all 23 project modules and 94 axiom audits.
 ```
 
-The script builds 17 proof modules, the umbrella module, `Paper.lean` and `Alignment.lean` in order. It prepends a fresh temporary output directory to the Lean search path and invokes Lean with warnings treated as errors. It runs `Audit.lean` separately, verifies the list of axiom reports and rejects any dependency outside `propext`, `Classical.choice` and `Quot.sound`. It also prints the SHA-256 digest of every local Lean source file. The file `Verification.txt` records the check on the distributed sources. That run used the pinned Lean binary and the matching mathlib release with compiled dependencies supplied through `LEAN_PATH`. The files in this archive are source files and a log. No precompiled project modules are required.
+The checker accepts only `propext`, `Classical.choice` and `Quot.sound` in the axiom reports. [Verification.txt](Verification.txt) records the run with the pinned Lean binary and matching mathlib release, using compiled dependencies on `LEAN_PATH`. It includes the SHA-256 digest of each of the 24 Lean inputs, including the audit file. The repository contains no precompiled project modules. To compare the distributed files with the checksums before rebuilding, run `sha256sum -c SHA256SUMS` on Linux.
 
-For interactive work in an editor, the three Lake targets are `StableCompression`, `Paper` and `Alignment`. After downloading dependencies, the following commands build the targets and display the statements directly.
+For interactive use after installing dependencies, run
 
 ```sh
 lake build
 lake env lean -t0 -DwarningAsError=true Audit.lean
 ```
 
-## Proof organization
+## Follow the finite proof
 
-| Paper | Files under `StableCompression/` |
-| --- | --- |
-| Rules, supports and pullback to the natural numbers | `Basic.lean` |
-| Order invariance on the integers | `Order.lean` |
-| Overlap and common predictor | `Rows.lean` |
-| Bounded motions and a gap in the levels | `Counting.lean` |
-| Two translated copies and the single-coordinate step | `Shift.lean`, `Translate.lean` |
-| Opposite labels and the finite grid lower bound | `Lower.lean` |
-| Exact shattering and uniform quantitative bounds | `Dimension.lean`, `Bounds.lean` |
-| Labeled records and pure unlabeled records | `Schemes.lean`, `Table.lean`, `Marks.lean`, `Packet.lean`, `Pure.lean` |
-| Teaching and proper stability | `Teaching.lean`, `Proper.lean` |
-| Scheme equivalence and combined statement | `Main.lean` |
+1. [Ramsey.lean](StableCompression/Ramsey.lean) proves the finite hypergraph Ramsey theorem and a recursive upper bound. [Order.lean](StableCompression/Order.lean) splits sorted sets into consecutive blocks, counts prediction tables and aligns two placements of the same sample and query. The embeddings meet at the sums of corresponding zero-based ranks. No ultrafilter argument is needed.
+2. [Local.lean](StableCompression/Local.lean) and [Window.lean](StableCompression/Window.lean) let the proof use integer coordinates in the shifts. One placement of each training sample works together with any single query. This transfers the required support without increasing the finite grid size.
+3. [Rows.lean](StableCompression/Rows.lean) constructs the overlapping samples. The parameter pair `(u,b)` indexes a labeled example. The learner sees `Stable.lab L (u,b)`, with the label-dependent location `Stable.loc L (u,b)`. The sample $S_i$ is `Stable.data L (Stable.rows k L i)`. [Alignment.lean](Alignment.lean) checks the exact separation inequalities, recovery of the parameter, cardinality, and the overlap lemma directly on sets of labeled examples.
+4. [Counting.lean](StableCompression/Counting.lean), [Shift.lean](StableCompression/Shift.lean) and [Translate.lean](StableCompression/Translate.lean) give the bounded shifts and the single-coordinate step. [Lower.lean](StableCompression/Lower.lean) connects two oppositely labeled points.
+5. [Dimension.lean](StableCompression/Dimension.lean) and [Bounds.lean](StableCompression/Bounds.lean) give the shattering characterization and common cutoff. [Main.lean](StableCompression/Main.lean) combines the results.
+
+The remaining modules establish the labeled, pure unlabeled, teaching and proper compression bounds. Appendix C of the paper maps the proof steps to declarations. The Lean verification covers the stated finite mathematical results. The motivation, literature comparisons, asymptotic restatements and the necessary grid size derived from external work are outside that verification.
+
+## AI assistance
+
+The author initiated and directed an autonomous GPT-6.3 Astra run that discovered the separation. OpenAI Codex assisted with proof development, formalization and manuscript preparation. The author reviewed and edited the manuscript and has not independently verified every proof detail. See the first-page disclosure and the section on AI tools in the paper.

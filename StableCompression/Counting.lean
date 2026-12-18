@@ -1,4 +1,4 @@
-import StableCompression.Order
+import StableCompression.Local
 import Mathlib.Tactic.ByContra
 
 /-! Bounded integer perturbations. For a mask on each retained row,

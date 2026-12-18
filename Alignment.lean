@@ -1,9 +1,9 @@
 import Paper
 
 /-!
-Companion checks for the revised exposition. These statements import the
-original development unchanged. The main results remain Paper.separation
-and Paper.grid. All sizes are natural numbers.
+Further correspondences between the exposition and the formal results.
+The main theorem statements with the paper's cutoffs are Paper.separation_at
+and Paper.grid_at. All compression sizes are natural numbers.
 -/
 open Finset
 open scoped Classical
@@ -186,5 +186,108 @@ theorem middle_size (hd : 1 ≤ d) :
       _ ≤ 4^(2*n)*4 := Nat.mul_le_mul_right _ hu
       _ = 4^(2*n+1) := by rw [pow_succ]
 
-end Alignment
+/-- The parameter u alone cannot be the displayed input of both examples. -/
+theorem raw_pair_conflict (u : Stable.Loc M) :
+    ¬ Stable.Sep ({(u,false),(u,true)} : Stable.Sample (Stable.Loc M)) := by
+  rintro ⟨j,h⟩
+  exact (lt_irrefl (u j)) (h (u,false) (by simp) (u,true) (by simp) rfl rfl)
 
+/-- Recover the parameter from the actual labeled observation. -/
+def recover (L : ℤ) (a : Stable.Loc M × Bool) : Stable.Loc M :=
+  fun j => if a.1 j = -1 then 0 else if a.2 then 4*L-a.1 j else a.1 j
+
+theorem recover_lab {L : ℤ} (r : Stable.Row M) (hu : Stable.Admissible L k r.1) :
+    recover L (Stable.lab L r) = r.1 := by
+  funext j
+  have := hu.nn j
+  have := hu.bound j
+  simp only [recover, Stable.lab,Stable.loc,Stable.entry]
+  split_ifs <;> omega
+
+/-- Exactly the tests for membership in each S_i on the union. -/
+theorem membership {L : ℤ} {a : Stable.Loc M × Bool}
+    (h : ∃ i, a ∈ Stable.data L (Stable.rows k L i)) (j : Fin M) :
+    a ∈ Stable.data L (Stable.rows k L j) ↔ 0 < recover L a j := by
+  constructor
+  · intro ha
+    obtain ⟨r,hr,rfl⟩ := mem_image.mp ha
+    obtain ⟨hu,hne⟩ := Stable.mem_rows.mp hr
+    rw [recover_lab r hu]
+    exact lt_of_le_of_ne (hu.nn j) (Ne.symm hne)
+  · obtain ⟨i,hi⟩ := h
+    obtain ⟨r,hr,rfl⟩ := mem_image.mp hi
+    have hu := (Stable.mem_rows.mp hr).1
+    rw [recover_lab r hu]
+    intro hp
+    exact mem_image_of_mem _ (Stable.mem_rows.mpr ⟨hu,hp.ne'⟩)
+/-- The pair associated with u agrees exactly on its inactive coordinates. -/
+theorem tied_iff {L : ℤ} {u : Stable.Loc M} (hu : Stable.Admissible L k u)
+    (i : Fin M) :
+    Stable.loc L (u,false) i = Stable.loc L (u,true) i ↔ u i = 0 := by
+  have := hu.nn i
+  have := hu.bound i
+  simp only [Stable.loc,Stable.entry,Bool.false_eq_true,if_false,if_true]
+  split_ifs <;> omega
+
+/-- The displayed separation bound also covers points from different parameters. -/
+theorem separate_at {L : ℤ} (i : Fin M) {x y : Stable.Loc M}
+    (hx : (x,false) ∈ Stable.data L (Stable.rows k L i))
+    (hy : (y,true) ∈ Stable.data L (Stable.rows k L i)) :
+    1 ≤ x i ∧ x i ≤ L ∧ L < 3*L ∧ 3*L ≤ y i ∧ y i < 4*L := by
+  obtain ⟨u,hu,hi,rfl⟩ := (Stable.mem_encoded_sample i x false).mp hx
+  obtain ⟨v,hv,hj,rfl⟩ := (Stable.mem_encoded_sample i y true).mp hy
+  have := hu.bound i
+  have := hv.bound i
+  simp only [Stable.loc,Stable.entry,hi.ne',hj.ne',Bool.false_eq_true,if_false,if_true]
+  omega
+
+/-- The overlap lemma directly in terms of labeled samples. All intermediate
+sets U consist of actual observations. No condition is imposed on u i in the
+last conclusion. -/
+theorem encoded_overlap (hM : 2*k*k+k < M) (L : ℤ)
+    {g : Stable.Rule (Stable.Loc M)}
+    (hg : ∀ i, Stable.Works k g (Stable.data L (Stable.rows k L i))) :
+    ∃ i : Fin M, ∃ K : Stable.Sample (Stable.Loc M),
+      K ⊆ Stable.data L (Stable.rows k L i) ∧ K.card ≤ k ∧
+      (∀ U, K ⊆ U → U ⊆ Stable.data L (Stable.rows k L i) → g U = g K) ∧
+      ∀ u : Stable.Loc M, Stable.Admissible L k u →
+        ∀ b : Bool, g K (Stable.loc L (u,b)) ↔ b = true := by
+  obtain ⟨i,R,hR,hr,hs,hf⟩ := Stable.overlap hM L hg
+  refine ⟨i,Stable.data L R,image_mono _ hR,card_image_le.trans hr,?_,
+    fun u hu b => hf (u,b) hu⟩
+  intro U hKU hUS
+  let A := (Stable.rows k L i).filter (fun r => Stable.lab L r ∈ U)
+  have hRA : R ⊆ A := fun r hr' =>
+    mem_filter.mpr ⟨hR hr',hKU (mem_image_of_mem _ hr')⟩
+  have he : Stable.data L A = U := by
+    ext p
+    constructor
+    · intro h
+      obtain ⟨r,hr',rfl⟩ := mem_image.mp h
+      exact (mem_filter.mp hr').2
+    · intro hp
+      obtain ⟨r,hr',rfl⟩ := mem_image.mp (hUS hp)
+      exact mem_image_of_mem _ (mem_filter.mpr ⟨hr',hp⟩)
+  exact (congrArg g he).symm.trans (hs A hRA (filter_subset _ _))
+
+/-- The pointwise level formula in the one-step proof agrees with the total
+integer map on every encoding used there. A level at zero is fixed. -/
+theorem slide_encoding {L c w s : ℤ} (b : Bool) (hc : 1 ≤ c)
+    (h0 : 0 ≤ s) (hs : s ≤ L) (hp : c ≤ s → 0 < s+w) :
+    Stable.slide L c w (Stable.entry L b s) =
+      Stable.entry L b (if s < c then s else s+w) := by
+  cases b <;> simp only [Stable.entry,Stable.slide,Bool.false_eq_true,if_true,if_false]
+  all_goals split_ifs <;> omega
+
+/-- The image of a set of admissible indices has the same cardinality. -/
+theorem data_card {L : ℤ} {i : Fin M} {R : Finset (Stable.Row M)}
+    (h : R ⊆ Stable.rows k L i) : (Stable.data L R).card = R.card := by
+  apply card_image_iff.mpr
+  intro a ha b hb e
+  have ee := congrArg (recover L) e
+  rw [recover_lab a (Stable.mem_rows.mp (h ha)).1,
+      recover_lab b (Stable.mem_rows.mp (h hb)).1] at ee
+  have eb := congrArg Prod.snd e
+  exact Prod.ext ee eb
+
+end Alignment

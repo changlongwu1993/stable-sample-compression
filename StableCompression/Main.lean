@@ -71,6 +71,28 @@ theorem grid_no_scheme (hM : 2*k*k+k < M) :
 
 /-- Main theorem. All inequalities are finite and exact. The predicate
 StableBound includes the explicit inequality 4^d ≤ 144*d*k^4. -/
+theorem separation_at (d : ℕ) (hd : 1 ≤ d) (hN : commonCutoff d ≤ N) :
+      VCExact (middle d) N d ∧
+      StableBound d N ∧
+      (∀ k, ∀ msg : Type, Scheme (middle d) N k msg →
+        middle d ≤ 2*k*k+k ∧ middle d ≤ 3*k^2 ∧ 4^d ≤ 144*d*k^4) ∧
+      Pure (middle d) N (80*(d+1)) ∧
+      (∀ k, Pure (middle d) N k → d ≤ k) ∧
+      (∀ b, middle d ≤ 2^b → OneWithBits (middle d) N b) ∧
+      Recursive (middle d) N 1 ∧ Nonclashing (middle d) N 1 ∧
+      ¬ Recursive (middle d) N 0 ∧ ¬ Nonclashing (middle d) N 0 ∧
+      ProperStable (middle d) N (2*middle d-1) ∧
+      (∀ k, ProperStable (middle d) N k → middle d ≤ 2*k+1) := by
+  obtain ⟨hv,hb⟩ := stable_exponential_at hd hN
+  unfold commonCutoff at hN
+  have hm := middle_pos d
+  obtain ⟨r,n,r0,n0⟩ := teaching_one hm (show 0 < N by omega)
+  refine ⟨hv,hb,?_,pure_upper hv hm (middle_upper d),fun k => pure_lower hv.1,
+    fun b h => one_with_bits hm h N,r,n,r0,n0,Proper.upper _ _,fun k => Proper.lower hm (by omega)⟩
+  intro k msg hs
+  obtain ⟨g,hg⟩ := scheme_good hs
+  exact hb _ _ hg
+
 theorem separation (d : ℕ) (hd : 1 ≤ d) :
     ∃ N₀ : ℕ, ∀ N ≥ N₀,
       VCExact (middle d) N d ∧
@@ -83,15 +105,6 @@ theorem separation (d : ℕ) (hd : 1 ≤ d) :
       Recursive (middle d) N 1 ∧ Nonclashing (middle d) N 1 ∧
       ¬ Recursive (middle d) N 0 ∧ ¬ Nonclashing (middle d) N 0 ∧
       ProperStable (middle d) N (2*middle d-1) ∧
-      (∀ k, ProperStable (middle d) N k → middle d ≤ 2*k+1) := by
-  obtain ⟨N₀,h⟩ := stable_exponential hd
-  refine ⟨N₀+2,fun N hN => ?_⟩
-  obtain ⟨hv,hb⟩ := h N (by omega)
-  have hm := middle_pos d
-  obtain ⟨r,n,r0,n0⟩ := teaching_one hm (show 0 < N by omega)
-  refine ⟨hv,hb,?_,pure_upper hv hm (middle_upper d),fun k => pure_lower hv.1,
-    fun b h => one_with_bits hm h N,r,n,r0,n0,Proper.upper _ _,fun k => Proper.lower hm (by omega)⟩
-  intro k msg hs
-  obtain ⟨g,hg⟩ := scheme_good hs
-  exact hb _ _ hg
+      (∀ k, ProperStable (middle d) N k → middle d ≤ 2*k+1) :=
+  ⟨commonCutoff d,fun _ hN => separation_at d hd hN⟩
 end Stable

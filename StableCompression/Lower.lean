@@ -1,4 +1,4 @@
-import StableCompression.Translate
+import StableCompression.Window
 
 /-! Move a query repeatedly towards the middle, where the two labels
 are indistinguishable from order comparisons. Then flip one active
@@ -162,8 +162,10 @@ lemma final_eq (h : Fixed g k L i R) (hg : Canonical g)
   rw [lhs,rhs]
   exact chain univ
 
-/-- Impossibility of an order-invariant rule on the integer grid. -/
-theorem integer_lower (hM : 2*k*k+k < M) (hg : Good k g) (ho : Canonical g) : False := by
+/-- A canonical rule cannot work even just at the M encoded samples. -/
+theorem local_lower (hM : 2*k*k+k < M)
+    (hg : ∀ i, Works k g (data (budget M k) (rows k (budget M k) i)))
+    (ho : Canonical g) : False := by
   let L := budget M k
   obtain ⟨i,R,hR,hc,hstab,hfit⟩ := overlap hM L hg
   obtain ⟨t,ht,hb,hgap⟩ := empty_band R hc (fun r => r.1)
@@ -178,14 +180,23 @@ theorem integer_lower (hM : 2*k*k+k < M) (hg : Good k g) (ho : Canonical g) : Fa
   have pos := (hfit (finalLevels B t,true) hvalid).mpr rfl
   exact Bool.false_ne_true ((hfit (finalLevels B t,false) hvalid).mp (eq.mpr pos))
 
-/-- Manuscript Theorem 2. Every sufficiently large finite M-dimensional grid
-defeats every consistent reconstruction-stable rule with at most k examples.
-The argument works for k = 0 and k = 1 as well. -/
+theorem integer_lower (hM : 2*k*k+k < M) (hg : Good k g) (ho : Canonical g) : False :=
+  local_lower hM (fun i => hg _ (sep_rows _ _ i)) ho
+
+def gridCutoff (M k : ℕ) := FiniteOrder.cutoff M (side (budget M k))
+
+theorem grid_lower_at (hM : 2*k*k+k < M) {N : ℕ} (hN : gridCutoff M k ≤ N)
+    (f : Rule (Grid M N)) (hf : Good k f) : False := by
+  obtain ⟨A,hA,hc⟩ := FiniteOrder.reduction (q := side (budget M k)) hN hf
+  have hL : 2 ≤ budget M k := by
+    unfold budget
+    have hw : (0 : ℤ) ≤ width M k := Int.natCast_nonneg _
+    have hmul : (0 : ℤ) ≤ (M:ℤ)*span M k := mul_nonneg (Int.natCast_nonneg _) (Int.natCast_nonneg _)
+    omega
+  exact local_lower hM (FiniteOrder.works_rows hL hA hc) (FiniteOrder.canonical A)
+
 theorem grid_lower (hM : 2*k*k+k < M) :
-    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ g : Rule (Grid M N), ¬ Good k g := by
-  by_contra! h
-  obtain ⟨f,hf⟩ := nat_rule (M := M) (k := k) (fun n => h (n+1))
-  exact integer_lower hM (canon_good hf) (canon_canonical f)
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ g : Rule (Grid M N), ¬ Good k g :=
+  ⟨gridCutoff M k,fun _ hN => grid_lower_at hM hN⟩
 
 end Stable
-

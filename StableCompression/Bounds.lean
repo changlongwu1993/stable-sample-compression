@@ -49,15 +49,36 @@ lemma good_mono {g : Rule (Grid M N)} {l : ℕ} (h : k ≤ l) (hg : Good k g) : 
   obtain ⟨fit,K,hsub,hk,hst⟩ := hg S hs
   exact ⟨fit,K,hsub,hk.trans h,hst⟩
 
-theorem grid_uniform (hM : 1 ≤ M) :
-    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ k, ∀ g : Rule (Grid M N), Good k g → M ≤ 2*k*k+k := by
-  let bad := (range M).filter fun l => 2*l*l+l < M
-  have hne : bad.Nonempty := ⟨0,by simp [bad,show 0 < M from hM]⟩
-  obtain ⟨N₀,h⟩ := grid_lower (mem_filter.mp (bad.max'_mem hne)).2
-  refine ⟨N₀,fun N hN k g hg => ?_⟩
+/-- Largest forbidden integer at width M. Only positive M occur. -/
+def badSizes (M : ℕ) := (range M).filter fun l => 2*l*l+l < M
+
+def lastBad (M : ℕ) := (badSizes M).sup id
+
+theorem lastBad_spec (hM : 1 ≤ M) :
+    2*lastBad M*lastBad M + lastBad M < M ∧
+      ∀ k, 2*k*k+k < M → k ≤ lastBad M := by
+  have hne : (badSizes M).Nonempty := ⟨0,by simp [badSizes,show 0 < M from hM]⟩
+  have max_eq : lastBad M = (badSizes M).max' hne := by
+    apply le_antisymm
+    · exact Finset.sup_le fun _ hi => le_max' _ _ hi
+    · exact Finset.le_sup (f := id) ((badSizes M).max'_mem hne)
+  rw [max_eq]
+  refine ⟨(mem_filter.mp ((badSizes M).max'_mem hne)).2,fun k hk => ?_⟩
+  have hk' : k ∈ badSizes M := mem_filter.mpr ⟨mem_range.mpr (show k < M by omega),hk⟩
+  exact le_max' (badSizes M) k hk'
+
+def commonCutoff (d : ℕ) :=
+  max (gridCutoff (middle d) (lastBad (middle d))) (max d 2)
+
+theorem grid_uniform_at (hM : 1 ≤ M) (hN : gridCutoff M (lastBad M) ≤ N)
+    {g : Rule (Grid M N)} (hg : Good k g) : M ≤ 2*k*k+k := by
   by_contra! hk
-  have hk' : k ∈ bad := mem_filter.mpr ⟨mem_range.mpr (by omega),hk⟩
-  exact h N hN g (good_mono (le_max' bad _ hk') hg)
+  obtain ⟨h,h'⟩ := lastBad_spec hM
+  exact grid_lower_at h hN g (good_mono (h' k hk) hg)
+
+theorem grid_uniform (hM : 1 ≤ M) :
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, ∀ k, ∀ g : Rule (Grid M N), Good k g → M ≤ 2*k*k+k :=
+  ⟨_,fun _ hN _ _ hg => grid_uniform_at hM hN hg⟩
 
 def StableBound (d N : ℕ) : Prop :=
   ∀ k, ∀ g : Rule (Grid (middle d) N), Good k g →
@@ -65,15 +86,19 @@ def StableBound (d N : ℕ) : Prop :=
 
 /-- All sufficiently large finite grids of the indicated width have dimension
 exactly d, and even improper reconstruction-stable rules obey the given bounds. -/
-theorem stable_exponential (hd : 1 ≤ d) :
-    ∃ N₀ : ℕ, ∀ N ≥ N₀, VCExact (middle d) N d ∧ StableBound d N := by
-  obtain ⟨B,hB⟩ := grid_uniform (middle_pos d)
-  refine ⟨B+d+1,fun N hN => ⟨exact_dimension hd (by omega),?_⟩⟩
+theorem stable_exponential_at (hd : 1 ≤ d) (hN : commonCutoff d ≤ N) :
+    VCExact (middle d) N d ∧ StableBound d N := by
+  unfold commonCutoff at hN
+  refine ⟨exact_dimension hd (by omega),?_⟩
   intro k g hg
-  have h₁ := hB N (by omega) k g hg
+  have h₁ := grid_uniform_at (middle_pos d) (le_trans (le_max_left _ _) hN) hg
   have h₂ : middle d ≤ 3*k^2 := by nlinarith [Nat.le_mul_self k]
   refine ⟨h₁,h₂, (middle_est hd).trans ?_⟩
   calc
     16*d*middle d^2 ≤ 16*d*(3*k^2)^2 := Nat.mul_le_mul_left _ (Nat.pow_le_pow_left h₂ 2)
     _ = 144*d*k^4 := by ring
+
+theorem stable_exponential (hd : 1 ≤ d) :
+    ∃ N₀ : ℕ, ∀ N ≥ N₀, VCExact (middle d) N d ∧ StableBound d N :=
+  ⟨commonCutoff d,fun _ hN => stable_exponential_at hd hN⟩
 end Stable

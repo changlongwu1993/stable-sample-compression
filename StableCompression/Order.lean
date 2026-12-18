@@ -1,228 +1,223 @@
-import StableCompression.Basic
+import StableCompression.Ramsey
 
-/-! An ordered ultrafilter construction of indiscernibles. The quantifier for
-each key is a fresh copy of the same nonprincipal ultrafilter on ℕ. Omitting
-unused keys or renaming the used ones in order does not change a finite test. -/
-open Finset Filter
+/-! Finite Ramsey extraction and comparison invariance. Each column of a
+subgrid is specified by an increasing map. Packing columns into consecutive
+blocks reduces the product assertion to ordinary finite Ramsey. -/
+open Finset
 open scoped Classical
 noncomputable section
 namespace Stable
-namespace Indisc
-variable {A : Type} [LinearOrder A]
-
-def draw : List A → Ultrafilter (A → ℕ)
-  | [] => pure (fun _ => 0)
-  | a :: l => (hyperfilter ℕ).bind fun n =>
-      (draw l).map fun f => Function.update f a n
-
-lemma cons_ev (a : A) (l : List A) (P : (A → ℕ) → Prop) :
-    (∀ᶠ f : A → ℕ in draw (a :: l), P f) ↔
-    ∀ᶠ n in hyperfilter ℕ, ∀ᶠ f : A → ℕ in draw l, P (Function.update f a n) := by
-  rw [draw]
-  rfl
-
-lemma large {l : List A} {a : A} (ha : a ∈ l) (n : ℕ) :
-    ∀ᶠ f : A → ℕ in draw l, n < f a := by
-  induction l with
-  | nil => simp at ha
-  | cons b l ih =>
-    rw [cons_ev]
-    by_cases e : a = b
-    · subst a
-      filter_upwards [(eventually_gt_atTop n).filter_mono Nat.hyperfilter_le_atTop] with t ht
-      simp [ht]
-    · exact Eventually.of_forall fun t => (ih (List.mem_cons.mp ha |>.resolve_left e)).mono
-        fun f hf => by simpa [Function.update_of_ne e] using hf
-
-lemma ordered {l : List A} (hl : l.Pairwise (· < ·)) {a b : A}
-    (ha : a ∈ l) (hb : b ∈ l) (h : a < b) :
-    ∀ᶠ f : A → ℕ in draw l, f a < f b := by
-  induction l with
-  | nil => simp at ha
-  | cons c l ih =>
-    obtain ⟨hc,hl⟩ := List.pairwise_cons.mp hl
-    have eb : b ≠ c := by
-      rintro rfl
-      rcases List.mem_cons.mp ha with e|e
-      · exact h.ne e
-      · exact (not_lt_of_ge (hc a e).le) h
-    have mb := (List.mem_cons.mp hb).resolve_left eb
-    rw [cons_ev]
-    refine Eventually.of_forall fun t => ?_
-    rcases List.mem_cons.mp ha with rfl|ma
-    · simpa [Function.update_of_ne eb] using large mb t
-    · simpa [Function.update_of_ne eb, Function.update_of_ne (hc a ma).ne'] using ih hl ma mb
-
-/-- Synchronize the two quantifier lists on just the keys used by a test. -/
-lemma syncAux (n : ℕ) (l r : List A) (bound : l.length + r.length < n)
-    (hl : l.Pairwise (· < ·)) (hr : r.Pairwise (· < ·))
-    (R : A → A → Prop) (hs : ∀ a b, R a b → a ∈ l ∧ b ∈ r)
-    (ho : ∀ a b c d, R a b → R c d → (a < c ↔ b < d))
-    (P Q : (A → ℕ) → Prop)
-    (hc : ∀ f g, (∀ a b, R a b → f a = g b) → (P f ↔ Q g)) :
-    (∀ᶠ f : A → ℕ in draw l, P f) ↔ (∀ᶠ g in draw r, Q g) := by
-  induction n generalizing l r R P Q with
-  | zero => omega
-  | succ n ih =>
-  by_cases he : ∃ a b, R a b
-  case neg =>
-    have hn : ∀ f g, P f ↔ Q g := fun f g => hc f g fun a b hab => (he ⟨a,b,hab⟩).elim
-    constructor
-    · intro h; obtain ⟨f,hf⟩ := h.exists
-      exact Eventually.of_forall fun g => (hn f g).mp hf
-    · intro h; obtain ⟨g,hg⟩ := h.exists
-      exact Eventually.of_forall fun f => (hn f g).mpr hg
-  obtain ⟨x,y,hxy⟩ := he
-  obtain _|⟨a,l⟩ := l
-  · simpa using (hs x y hxy).1
-  obtain _|⟨b,r⟩ := r
-  · simpa using (hs x y hxy).2
-  obtain ⟨ha,hl'⟩ := List.pairwise_cons.mp hl
-  obtain ⟨hb,hr'⟩ := List.pairwise_cons.mp hr
-  by_cases h₁ : ∃ d, R a d
-  case neg =>
-    rw [cons_ev]
-    have heq (n : ℕ) := ih l (b::r) (by simp_all only [List.length_cons]; omega) hl' hr R (fun c d h =>
-      ⟨(List.mem_cons.mp (hs c d h).1).resolve_left (by
-        rintro rfl; exact h₁ ⟨d,h⟩), (hs c d h).2⟩) ho
-      (fun f => P (Function.update f a n)) Q (fun f g h => hc _ _ fun c d hcd => by
-        have e : c ≠ a := by rintro rfl; exact h₁ ⟨d,hcd⟩
-        rw [Function.update_of_ne e]; exact h c d hcd)
-    exact (eventually_congr (Eventually.of_forall heq)).trans eventually_const
-  by_cases h₂ : ∃ c, R c b
-  case neg =>
-    rw [cons_ev b]
-    have heq (n : ℕ) := ih (a::l) r (by simp_all only [List.length_cons]; omega) hl hr' R (fun c d h =>
-      ⟨(hs c d h).1, (List.mem_cons.mp (hs c d h).2).resolve_left (by
-        rintro rfl; exact h₂ ⟨c,h⟩)⟩) ho
-      P (fun g => Q (Function.update g b n)) (fun f g h => hc _ _ fun c d hcd => by
-        have e : d ≠ b := by rintro rfl; exact h₂ ⟨c,hcd⟩
-        rw [Function.update_of_ne e]; exact h c d hcd)
-    exact (eventually_congr (Eventually.of_forall fun n => (heq n).symm)).trans
-      eventually_const |>.symm
-  obtain ⟨d,had⟩ := h₁
-  obtain ⟨c,hcb⟩ := h₂
-  have hab : R a b := by
-    rcases List.mem_cons.mp (hs a d had).2 with rfl|hd
-    · exact had
-    have hca := (ho c b a d hcb had).mpr (hb _ hd)
-    rcases List.mem_cons.mp (hs c b hcb).1 with e|he
-    · exact (hca.ne e).elim
-    · exact (not_lt_of_ge (ha _ he).le hca).elim
-  rw [cons_ev, cons_ev b]
-  refine eventually_congr (Eventually.of_forall fun n => ?_)
-  refine ih l r (by simp_all only [List.length_cons]; omega) hl' hr' (fun u v => R u v ∧ a < u)
-    (fun u v huv => ⟨(List.mem_cons.mp (hs _ _ huv.1).1).resolve_left huv.2.ne',
-      (List.mem_cons.mp (hs _ _ huv.1).2).resolve_left ((ho _ _ _ _ hab huv.1).mp huv.2).ne'⟩)
-    (fun _ _ _ _ h h' => ho _ _ _ _ h.1 h'.1) _ _ ?_
-  intro f g h
-  apply hc
-  intro u v huv
-  rcases List.mem_cons.mp (hs u v huv).1 with rfl|hu
-  · have hv : v = b := le_antisymm
-      (le_of_not_gt fun hh => (lt_irrefl _) ((ho _ _ _ _ hab huv).mpr hh))
-      (le_of_not_gt fun hh => (lt_irrefl _) ((ho _ _ _ _ huv hab).mpr hh))
-    subst v; simp
-  · have hlt := ha u hu
-    rw [Function.update_of_ne hlt.ne', Function.update_of_ne ((ho _ _ _ _ hab huv).mp hlt).ne']
-    exact h _ _ ⟨huv,hlt⟩
-
-
-/-- Average over all sufficiently large finite sets of keys. -/
-def law (A : Type) [LinearOrder A] : Ultrafilter (A → ℕ) :=
-  (Ultrafilter.of (atTop : Filter (Finset A))).bind fun s => draw (s.sort (· ≤ ·))
-
-lemma law_ev (P : (A → ℕ) → Prop) :
-    (∀ᶠ f in law A, P f) ↔
-    ∀ᶠ s : Finset A in Ultrafilter.of (atTop : Filter (Finset A)), ∀ᶠ f in draw (s.sort (· ≤ ·)), P f :=
-  Iff.rfl
-
-lemma increasing {a b : A} (h : a < b) :
-    ∀ᶠ f : A → ℕ in law A, f a < f b := by
-  rw [law_ev]
-  apply Eventually.filter_mono (Ultrafilter.of_le _)
-  filter_upwards [eventually_ge_atTop ({a,b} : Finset A)] with s hs
-  exact ordered (sort_sorted_lt s) (mem_sort _ |>.mpr (hs (by simp : a ∈ ({a,b} : Finset A))))
-    (mem_sort _ |>.mpr (hs (by simp : b ∈ ({a,b} : Finset A)))) h
-
-lemma invariant {B : Type} (T : Finset B) (u v : B → A)
-    (h : ∀ a ∈ T, ∀ b ∈ T, (u a < u b ↔ v a < v b))
-    (P Q : (A → ℕ) → Prop)
-    (hc : ∀ f g, (∀ a ∈ T, f (u a) = g (v a)) → (P f ↔ Q g)) :
-    (∀ᶠ f in law A, P f) ↔ (∀ᶠ f in law A, Q f) := by
-  rw [law_ev,law_ev]
-  apply eventually_congr
-  apply Eventually.filter_mono (Ultrafilter.of_le _)
-  filter_upwards [eventually_ge_atTop (T.image u ∪ T.image v)] with s hs
-  let l := s.sort (· ≤ ·)
-  refine syncAux (l.length+l.length+1) l l (by omega) (sort_sorted_lt s) (sort_sorted_lt s)
-    (fun x y => ∃ a ∈ T, u a = x ∧ v a = y) ?_ ?_ P Q ?_
-  · rintro _ _ ⟨a,ha,rfl,rfl⟩
-    exact ⟨(mem_sort _).mpr (hs (mem_union_left _ (mem_image_of_mem _ ha))),
-           (mem_sort _).mpr (hs (mem_union_right _ (mem_image_of_mem _ ha)))⟩
-  · rintro _ _ _ _ ⟨a,ha,rfl,rfl⟩ ⟨b,hb,rfl,rfl⟩
-    exact h a ha b hb
-  · exact fun f g hfg => hc f g fun a ha => hfg _ _ ⟨a,ha,rfl,rfl⟩
-
-end Indisc
 
 abbrev Loc (M : ℕ) := Point M ℤ
-abbrev Keys (M : ℕ) := Fin M ×ₗ ℤ
 
-variable {M k : ℕ}
+namespace FiniteOrder
+variable {M q N b k : ℕ}
 
-/-- The sequence of weak orders of the sample and query determines the prediction. -/
-def Canonical (g : Rule (Loc M)) : Prop :=
-  ∀ (S : Sample (Loc M)) (z : Loc M) (f : Loc M → Loc M),
-    (∀ x ∈ insert z (S.image Prod.fst), ∀ y ∈ insert z (S.image Prod.fst), ∀ j,
-      (x j < y j ↔ f x j < f y j)) →
-    (g (send f S) (f z) ↔ g S z)
+abbrev Columns (M q N : ℕ) := Fin M → Fin q → Fin N
+def Increasing (e : Columns M q N) := ∀ j, StrictMono (e j)
 
-def encode (w : Keys M → ℕ) (x : Loc M) : Point M ℕ := fun j => w (toLex (j,x j))
+def embed (e : Columns M q N) (x : Grid M q) : Grid M N := fun j => e j (x j)
 
-def canon (g : Rule (Point M ℕ)) : Rule (Loc M) :=
-  limitRule (Indisc.law (Keys M)) fun w => pull (encode w) g
+abbrev Keys (M q : ℕ) := Lex (Fin M × Fin q)
 
-lemma canon_good {g : Rule (Point M ℕ)} (h : Good k g) : Good k (canon g) := by
-  intro S hs
-  apply works_limit
-  have aux : ∀ᶠ w : Keys M → ℕ in Indisc.law (Keys M),
-      ∀ a ∈ S, ∀ b ∈ S, ∀ j, a.1 j < b.1 j → encode w a.1 j < encode w b.1 j := by
-    refine (eventually_all_finset S).mpr fun a _ => (eventually_all_finset S).mpr fun b _ =>
-      eventually_all.mpr fun j => ?_
-    by_cases hh : a.1 j < b.1 j
-    · exact (Indisc.increasing (a := toLex (j,a.1 j)) (b := toLex (j,b.1 j))
-        (Prod.Lex.toLex_lt_toLex.mpr (.inr ⟨rfl,hh⟩))).mono fun _ hw _ => hw
-    · exact Eventually.of_forall fun _ hx => (hh hx).elim
-  exact aux.mono fun w hw => works_pull (encode w) (h _ (sep_send hs _ hw))
+def slots (M q : ℕ) : Fin (M*q) ≃o Keys M q :=
+  Fintype.orderIsoFinOfCardEq _ (by simp [Keys,Fintype.card_lex])
 
-lemma canon_canonical (g : Rule (Point M ℕ)) : Canonical (canon g) := by
-  intro S z f h
-  let X := insert z (S.image Prod.fst)
-  let T := X ×ˢ (univ : Finset (Fin M))
-  let u (p : Loc M × Fin M) : Keys M := toLex (p.2, p.1 p.2)
-  let v (p : Loc M × Fin M) : Keys M := toLex (p.2, f p.1 p.2)
-  symm
-  refine Indisc.invariant T u v ?_
-    (fun w => g (send (encode w) S) (encode w z))
-    (fun w => g (send (encode w) (send f S)) (encode w (f z))) ?_
-  · rintro ⟨a,i⟩ ha ⟨b,j⟩ hb
-    simp only [u,v,Prod.Lex.toLex_lt_toLex]
-    by_cases e : i = j
-    · subst j; simp [h a (mem_product.mp ha).1 b (mem_product.mp hb).1 i]
-    · simp [e]
-  · intro w w' hw
-    have same (x : Loc M) (hx : x ∈ X) : encode w x = encode w' (f x) := by
+def blocks (M q : ℕ) (Y : Finset (Fin N)) (h : Y.card = M*q) : Columns M q N :=
+  fun j a => Y.orderEmbOfFin h ((slots M q).symm (toLex (j,a)))
+
+lemma blocks_inc (Y : Finset (Fin N)) (h : Y.card = M*q) :
+    Increasing (blocks M q Y h) := by
+  intro j a b' ha
+  unfold blocks
+  exact (Y.orderEmbOfFin h).strictMono ((slots M q).symm.strictMono
+    (Prod.Lex.toLex_lt_toLex.mpr (Or.inr ⟨rfl,ha⟩)))
+
+lemma subblocks {Y : Finset (Fin N)} (hY : Y.card = M*b)
+    (d : Columns M q b) (hd : Increasing d) :
+    ∃ W ⊆ Y, ∃ hw : W.card = M*q,
+      blocks M q W hw = fun j a => blocks M b Y hY j (d j a) := by
+  let e : Keys M q → Fin N := fun x =>
+    blocks M b Y hY (ofLex x).1 (d (ofLex x).1 (ofLex x).2)
+  have inc : StrictMono e := by
+    intro x y h
+    apply (Y.orderEmbOfFin hY).strictMono
+    apply (slots M b).symm.strictMono
+    apply Prod.Lex.toLex_lt_toLex.mpr
+    have hab := Prod.Lex.toLex_lt_toLex.mp
+      (show toLex (ofLex x) < toLex (ofLex y) from h)
+    rcases hab with hh | ⟨he,hv⟩
+    · exact Or.inl hh
+    · refine Or.inr ⟨he,?_⟩
+      change d (ofLex x).1 (ofLex x).2 < d (ofLex y).1 (ofLex y).2
+      rw [he]
+      exact hd _ hv
+  let t := e ∘ (slots M q)
+  have ht : StrictMono t := inc.comp (slots M q).strictMono
+  let W := univ.image t
+  have hw : W.card = M*q := by
+    unfold W
+    rw [card_image_of_injective _ ht.injective,card_univ,Fintype.card_fin]
+  have hwY : W ⊆ Y := by
+    intro a ha
+    obtain ⟨u,_,rfl⟩ := mem_image.mp ha
+    exact Y.orderEmbOfFin_mem hY _
+  have et : t = W.orderEmbOfFin hw := orderEmbOfFin_unique hw
+    (fun u => mem_image_of_mem _ (mem_univ u)) ht
+  refine ⟨W,hwY,hw,?_⟩
+  funext j a
+  change W.orderEmbOfFin hw ((slots M q).symm (toLex (j,a))) = _
+  rw [← et]
+  simp only [t,Function.comp_apply,OrderIso.apply_symm_apply]
+  rfl
+
+theorem product_ramsey {C : Type} [Fintype C] [Inhabited C] {c : ℕ}
+    (hc : Fintype.card C ≤ c) (hN : Ramsey.number (M*q) (M*b) c ≤ N)
+    (χ : Columns M q N → C) :
+    ∃ Y : Columns M b N, Increasing Y ∧
+      ∀ d d' : Columns M q b, Increasing d → Increasing d' →
+      χ (fun j a => Y j (d j a)) = χ (fun j a => Y j (d' j a)) := by
+  let col (W : Finset (Fin N)) := if h : W.card = M*q then χ (blocks M q W h) else default
+  obtain ⟨Y,_,hY,mono⟩ := Ramsey.number_spec (M*q) (M*b) c (univ : Finset (Fin N))
+    (by simpa using hN) hc col
+  refine ⟨blocks M b Y hY, blocks_inc _ _, ?_⟩
+  intro d d' hd hd'
+  obtain ⟨U,hU,hu,hdu⟩ := subblocks hY d hd
+  obtain ⟨V,hV,hv,hdv⟩ := subblocks hY d' hd'
+  have eq := mono U hU hu V hV hv
+  simpa only [col,dif_pos hu,dif_pos hv,hdu,hdv] using eq
+
+/-- Three states at each location. Only the values for separated sets are needed. -/
+abbrev Table (M q : ℕ) := (Grid M q → Option Bool) → Grid M q → Bool
+
+def colors (M q : ℕ) := 2 ^ (q^M * 3^(q^M))
+
+def cutoff (M q : ℕ) := Ramsey.number (M*q) (M*(2*q)) (colors M q)
+
+lemma count_tables (M q : ℕ) : Fintype.card (Table M q) = colors M q := by
+  simp only [Table,Grid,Point,colors,Fintype.card_fun,Fintype.card_option,
+    Fintype.card_bool,Fintype.card_fin,pow_mul]
+
+def decode (w : Grid M q → Option Bool) : Sample (Grid M q) :=
+  univ.filter fun a => w a.1 = some a.2
+
+lemma represent {S : Sample (Grid M q)} (h : Sep S) :
+    ∃ w, decode w = S := by
+  obtain ⟨j,hj⟩ := h
+  let w (x : Grid M q) := if (x,true) ∈ S then some true else
+    if (x,false) ∈ S then some false else none
+  refine ⟨w,?_⟩
+  ext ⟨x,b⟩
+  have ne (ht : (x,true) ∈ S) (hf : (x,false) ∈ S) : False :=
+    (lt_irrefl (x j)) (hj _ hf _ ht rfl rfl)
+  cases b <;> by_cases ht : (x,true) ∈ S
+  · simpa [decode,w,ht] using (show (x,false) ∉ S from ne ht)
+  · by_cases hf : (x,false) ∈ S <;> simp [decode,w,ht,hf]
+  · simp [decode,w,ht]
+  · by_cases hf : (x,false) ∈ S <;> simp [decode,w,ht,hf]
+
+def paint (g : Rule (Grid M N)) (e : Columns M q N) : Table M q :=
+  fun w x => decide (pull (embed e) g (decode w) x)
+
+def diagram {X : Type} (S : Sample X) (z : X) [DecidableEq X] :=
+  insert z (S.image Prod.fst)
+
+def Agree {X : Type} {D E : Type} [LinearOrder D] [LinearOrder E] (P : Finset X)
+    (u : X → Point M D) (v : X → Point M E) :=
+  ∀ x ∈ P, ∀ y ∈ P, ∀ j, (u x j < u y j ↔ v x j < v y j)
+
+lemma Agree.symm {X D E : Type} [LinearOrder D] [LinearOrder E] {P : Finset X}
+    {u : X → Point M D} {v : X → Point M E} (h : Agree P u v) : Agree P v u :=
+  fun x hx y hy j => (h x hx y hy j).symm
+
+/-- Synchronize two coordinatewise embeddings by adding a nondecreasing offset. -/
+def sync {X : Type} (P : Finset X) (u v : X → Grid M q) : Columns M q (2*q) :=
+  fun j a =>
+    let T := P.filter fun x => u x j ≤ a
+    ⟨a.val + T.sup (fun x => (v x j).val), by
+      have ha := a.isLt
+      have hh : T.sup (fun x => (v x j).val) ≤ q-1 :=
+        Finset.sup_le (fun x _ => by have := (v x j).isLt; omega)
+      omega⟩
+
+lemma sync_inc {X : Type} (P : Finset X) (u v : X → Grid M q) :
+    Increasing (sync P u v) := by
+  intro j a b hab
+  apply Fin.mk_lt_mk.mpr
+  apply Nat.add_lt_add_of_lt_of_le hab
+  apply Finset.sup_mono
+  intro x hx
+  exact mem_filter.mpr ⟨(mem_filter.mp hx).1, (mem_filter.mp hx).2.trans hab.le⟩
+
+lemma sync_at {X : Type} {P : Finset X} {u v : X → Grid M q} (h : Agree P u v)
+    (x : X) (hx : x ∈ P) (j : Fin M) :
+    (sync P u v j (u x j)).val = (u x j).val + (v x j).val := by
+  apply congrArg (Nat.add (u x j).val)
+  apply le_antisymm
+  · apply Finset.sup_le
+    intro y hy
+    have hh := mem_filter.mp hy
+    exact show v y j ≤ v x j from le_of_not_gt fun e =>
+      (not_lt_of_ge hh.2) ((h x hx y hh.1 j).mpr e)
+  · exact Finset.le_sup (f := fun y => (v y j).val)
+      (mem_filter.mpr ⟨hx,show u x j ≤ u x j from le_rfl⟩)
+
+def Coherent (g : Rule (Grid M q)) : Prop :=
+  ∀ {X : Type} [DecidableEq X] (S : Sample X) (z : X) (u v : X → Grid M q),
+    Agree (diagram S z) u v → Sep (send u S) → Sep (send v S) →
+    (pull u g S z ↔ pull v g S z)
+
+lemma nested {X Y Z : Type} [DecidableEq Y] [DecidableEq Z] (f : X → Y) (h : Y → Z)
+    (g : Rule Z) : pull f (pull h g) = pull (h ∘ f) g := by
+  funext S z
+  simp only [pull, send,image_image,Function.comp_apply,Function.comp_def]
+
+lemma pull_eq {X Y : Type} [DecidableEq X] [DecidableEq Y] {S : Sample X} {z : X}
+    (g : Rule Y) {u v : X → Y} (he : ∀ x ∈ diagram S z, u x = v x) :
+    pull u g S z = pull v g S z := by
+  have hS : send u S = send v S := by
+    apply image_congr
+    intro a ha
+    exact Prod.ext (he a.1 (mem_insert_of_mem (mem_image_of_mem _ ha))) rfl
+  unfold pull
+  rw [hS,he z (mem_insert_self _ _)]
+
+/-- The homogeneous product gives a single learner on the q-grid. -/
+theorem reduction (hN : cutoff M q ≤ N) {g : Rule (Grid M N)} (hg : Good k g) :
+    ∃ A : Rule (Grid M q), Good k A ∧ Coherent A := by
+  obtain ⟨Y,hY,mono⟩ := product_ramsey (count_tables M q).le hN (paint g)
+  let lo : Columns M q (2*q) := fun _ i => ⟨i.val, by omega⟩
+  have hlo : Increasing lo := fun _ _ _ h => h
+  let e : Columns M q N := fun j a => Y j (lo j a)
+  let A := pull (embed e) g
+  have eq (d : Columns M q (2*q)) (hd : Increasing d) (T : Sample (Grid M q))
+      (hT : Sep T) (z : Grid M q) :
+      A T z = pull (embed (fun j a => Y j (d j a))) g T z := by
+    obtain ⟨w,rfl⟩ := represent hT
+    have he := congrFun (congrFun (mono lo d hlo hd) w) z
+    exact propext (by simpa only [paint,decide_eq_decide] using he)
+  refine ⟨A,?_,?_⟩
+  · intro S hs
+    apply works_pull
+    apply hg
+    exact sep_send hs _ (fun a _ b _ j hab => hY j (hlo j hab))
+  · intro X _ S z u v h hu hv
+    let P := diagram S z
+    let d := sync P u v
+    let d' := sync P v u
+    have e1 := eq d (sync_inc _ _ _) (send u S) hu (u z)
+    have e2 := eq d' (sync_inc _ _ _) (send v S) hv (v z)
+    let U : Columns M q N := fun j a => Y j (d j a)
+    let V : Columns M q N := fun j a => Y j (d' j a)
+    have together : pull u (pull (embed U) g) S z = pull v (pull (embed V) g) S z := by
+      rw [nested,nested]
+      apply pull_eq
+      intro x hx
       funext j
-      exact hw (x,j) (mem_product.mpr ⟨hx,mem_univ j⟩)
-    have sm : send (encode w) S = send (encode w') (send f S) := by
-      unfold send
-      rw [image_image]
-      apply image_congr
-      intro a ha
-      exact Prod.ext (same a.1 (mem_insert_of_mem (mem_image_of_mem _ ha))) rfl
-    dsimp only
-    rw [sm,same z (mem_insert_self _ _)]
+      apply congrArg (Y j)
+      apply Fin.ext
+      exact (sync_at h x hx j).trans ((Nat.add_comm _ _).trans (sync_at h.symm x hx j).symm)
+    exact Iff.of_eq (e1.trans (together.trans e2.symm))
 
+end FiniteOrder
 end Stable
-
